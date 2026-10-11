@@ -1,5 +1,5 @@
 # ARTXploit
-ARTEX v0.3.14 Pre-auth Remote Code Execution via TOCTOU Race Condition
+ARTEX v0.3.14 - Pre-Auth Remote Code Execution via Fail-Open Authentication
 
 
 
@@ -10,21 +10,15 @@ https://github.com/user-attachments/assets/6c1a10bc-f7b4-4ebe-8a39-4898563bd1f5
 Youtube: [@therustymate](https://www.youtube.com/watch?v=B8b5uQMeL4U)
 
 ## Executive Summary
-By continuously sending requests to `/api/auth/status` until all PostgreSQL `max_connections` slots (100 sessions by default) are exhausted, `auth.go` in ARTEX v0.3.14 fails to establish a connection to the database. However, instead of treating the database connection failure as an error, the application incorrectly assumes that no password has been configured. It then accepts a new password and attempts to store it in the database, resulting in a TOCTOU (Time-of-Check to Time-of-Use) vulnerability.
+By continuously sending requests to `/api/auth/status` until all PostgreSQL `max_connections` slots (100 sessions by default) are exhausted, `auth.go` in ARTEX v0.3.14 fails to establish a connection to the database. However, instead of treating the database connection failure as an error, the application incorrectly assumes that no password has been configured, resulting in a Fail-Open vulnerability in the authentication logic. It then accepts a new password and attempts to store it in the database, allowing the password initialization process to be triggered again.
+
+The exploit relies on race conditions, but the actual root cause is the Fail-Open behavior.
 
 The exploit chains this vulnerability with `/api/tools/custom/test`, ultimately achieving successful RCE (Remote Code Execution).
 
 This vulnerability was explicitly fixed in a subsequent commit. When ARTEX is built using the updated code, the exploit no longer works.
 
 This exploit is highly sensitive to timing, client-side hardware performance, and target server performance. **Due to its timing-dependent nature, successful exploitation is not guaranteed and may vary significantly depending on system resources, CPU scheduling, server load, and network conditions**.
-
----
-
-**Correction:** TOCTOU is not the exact root cause of this vulnerability. The root cause is more accurately described as a Fail-Open issue in the authentication logic.
-
-When the application cannot establish a connection to the database, it incorrectly assumes that no administrator password has been set, allowing the password initialization process to be triggered again.
-
-TOCTOU is not entirely incorrect since the exploit relies on race conditions, but the actual root cause is the Fail-Open behavior.
 
 
 ## Exploit Usage
